@@ -14,6 +14,12 @@
       color: #0f172a;
     }
 
+    .day-banner-text {
+      font-size: clamp(1rem, 2.3vw, 1.75rem);
+      line-height: 1;
+      letter-spacing: 0.04em;
+    }
+
     @media print {
       body {
         background-color: #ffffff;
@@ -29,6 +35,9 @@
       }
       .calendar-grid-container {
         display: block !important;
+      }
+      .day-banner-text {
+        font-size: 1.25rem;
       }
     }
   </style>
@@ -219,7 +228,7 @@
           const leadingBlanks = firstWeekdayDay.dow - 1;
           for (let b = 0; b < leadingBlanks; b++) {
             const blank = document.createElement('div');
-            blank.className = "bg-slate-50/60 min-h-[104px]";
+            blank.className = "bg-slate-50/60 min-h-[112px]";
             daysGrid.appendChild(blank);
           }
 
@@ -244,7 +253,7 @@
               cellBg = "bg-slate-100";
             }
 
-            cell.className = `${cellBg} min-h-[104px] p-2 flex flex-col justify-between gap-1.5 relative transition ${isToday ? 'ring-3 ring-inset ring-amber-500' : ''}`;
+            cell.className = `${cellBg} min-h-[112px] p-2 flex flex-col justify-between gap-1.5 relative transition ${isToday ? 'ring-3 ring-inset ring-amber-500' : ''}`;
 
             // Top row: Date number (plus "TODAY" label if current date)
             const topRow = document.createElement('div');
@@ -266,38 +275,39 @@
 
             cell.appendChild(topRow);
 
-            // Middle: Big, full-width A DAY or B DAY block
+            // Middle: Full-height, full-width A DAY or B DAY block with large text
             if (info.isA) {
               const badge = document.createElement('div');
-              badge.className = "w-full py-2 px-1 rounded-lg bg-amber-400 text-slate-950 border border-amber-500/50 shadow-xs text-center text-sm sm:text-base font-black tracking-wider leading-none";
+              badge.className = "w-full flex-1 flex items-center justify-center py-2 px-1 rounded-lg bg-amber-400 text-slate-950 border border-amber-500/50 shadow-xs text-center font-black day-banner-text whitespace-nowrap";
               badge.textContent = "A DAY";
               cell.appendChild(badge);
             } else if (info.isB) {
               const badge = document.createElement('div');
-              badge.className = "w-full py-2 px-1 rounded-lg bg-black text-white shadow-xs text-center text-sm sm:text-base font-black tracking-wider leading-none";
+              badge.className = "w-full flex-1 flex items-center justify-center py-2 px-1 rounded-lg bg-black text-white shadow-xs text-center font-black day-banner-text whitespace-nowrap";
               badge.textContent = "B DAY";
               cell.appendChild(badge);
             } else if (!info.hasSchool) {
               const noSchool = document.createElement('div');
-              noSchool.className = "w-full py-2 text-center text-xs font-medium text-slate-400 italic";
+              noSchool.className = "w-full flex-1 flex items-center justify-center text-center text-xs font-medium text-slate-400 italic";
               noSchool.textContent = "No School";
               cell.appendChild(noSchool);
             }
 
             // Bottom: Special day tags (Activity Day, Modified Schedule, etc.)
-            const bottomArea = document.createElement('div');
-            bottomArea.className = "flex flex-col gap-1 min-h-[16px]";
-
             if (info.tags.length > 0) {
+              const bottomArea = document.createElement('div');
+              bottomArea.className = "flex flex-col gap-1";
+
               info.tags.forEach(tag => {
                 const pill = document.createElement('div');
                 pill.className = `w-full text-center px-1.5 py-0.5 rounded border text-[10px] font-bold leading-tight ${tag.style}`;
                 pill.textContent = tag.text;
                 bottomArea.appendChild(pill);
               });
+
+              cell.appendChild(bottomArea);
             }
 
-            cell.appendChild(bottomArea);
             daysGrid.appendChild(cell);
             renderedCells++;
           }
@@ -307,7 +317,7 @@
             const trailingBlanks = 5 - remainder;
             for (let b = 0; b < trailingBlanks; b++) {
               const blank = document.createElement('div');
-              blank.className = "bg-slate-50/60 min-h-[104px]";
+              blank.className = "bg-slate-50/60 min-h-[112px]";
               daysGrid.appendChild(blank);
             }
           }
