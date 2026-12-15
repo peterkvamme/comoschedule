@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Como A/B Schedule Calendar</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="dates.js"></script>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+    }
+
+    @media print {
+      body {
+        background-color: #ffffff;
+      }
+      .no-print {
+        display: none !important;
+      }
+      .month-card {
+        break-inside: avoid;
+        box-shadow: none !important;
+        border: 1px solid #cbd5e1 !important;
+        margin-bottom: 1.5rem;
+      }
+      .calendar-grid-container {
+        display: block !important;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Header -->
+  <header class="bg-slate-900 text-white shadow-md sticky top-0 z-20">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+      <div class="flex items-center gap-3">
+        <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight">Como A/B Schedule Calendar</h1>
+        <span id="school-year-badge" class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-400 text-slate-950"></span>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2 no-print">
+        <div class="flex items-center gap-2">
+          <label for="month-jump" class="text-xs font-semibold text-slate-300 uppercase tracking-wider">Jump:</label>
+          <select id="month-jump" onchange="jumpToMonth(this.value)" class="text-sm rounded-lg bg-slate-800 border border-slate-700 text-white py-1.5 pl-3 pr-8 focus:border-amber-400 focus:ring-amber-400">
+            <option value="">All Months</option>
+          </select>
+        </div>
+
+        <button onclick="scrollToToday()" class="px-3.5 py-1.5 rounded-lg bg-amber-400 hover:bg-amber-300 text-slate-950 text-sm font-bold transition shadow-sm cursor-pointer">
+          Jump to Today
+        </button>
+
+        <button onclick="window.print()" class="px-3.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-sm font-medium transition flex items-center gap-1.5 cursor-pointer">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"></path>
+          </svg>
+          Print
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Calendar Grid -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+    <div id="calendar-container" class="calendar-grid-container grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <!-- Month cards injected here -->
+    </div>
+  </main>
+
+  <script>
+    const MONTH_NAMES = [
+      "January", "February", "March", "April", "May", "June",
+      "July", "August", "September", "October", "November", "December"
+    ];
+
+    function formatDateKey(year, monthIndex, day) {
+      return `${monthIndex + 1}/${day}/${year}`;
+    }
+
+    function parseDateKey(dateStr) {
+      const [m, d, y] = dateStr.split('/').map(Number);
+      return new Date(y, m - 1, d);
+    }
+
+    function getAllConfiguredDates() {
+      return [
+        ...(window.activityDays || []),
+        ...(window.modifiedDays || []),
+        ...(window.firstDayOfSchoolDates || []),
+        ...(window.secondDayOfSchoolDates || []),
+        ...(window.aDays || []),
+        ...(window.bDays || [])
+      ];
+    }
+
+    function determineSchoolYearRange() {
+      const allDates = getAllConfiguredDates().map(parseDateKey).filter(d => !isNaN(d));
+      if (allDates.length === 0) {
+        const now = new Date();
+        const startYear = now.getMonth() >= 7 ? now.getFullYear() : now.getFullYear() - 1;
+        return {
+          startYear,
+          startMonth: 8,
+          endYear: startYear + 1,
+          endMonth: 5
+        };
+      }
+
+      allDates.sort((a, b) => a - b);
+      const minDate = allDates[0];
+      const maxDate = allDates[allDates.length - 1];
+
+      return {
+        startYear: minDate.getFullYear(),
+        startMonth: minDate.getMonth(),
+        endYear: maxDate.getFullYear(),
+        endMonth: maxDate.getMonth()
+      };
+    }
+
+    function getDayInfo(dateKey) {
+      const sets = {
+        activity: new Set(window.activityDays || []),
+        modified: new Set(window.modifiedDays || []),
+        firstDay: new Set(window.firstDayOfSchoolDates || []),
+        secondDay: new Set(window.secondDayOfSchoolDates || []),
+        aDay: new Set(window.aDays || []),
+        bDay: new Set(window.bDays || [])
+      };
+
+      const isA = sets.aDay.has(dateKey);
+      const isB = sets.bDay.has(dateKey);
+      const isActivity = sets.activity.has(dateKey);
+      const isModified = sets.modified.has(dateKey);
+      const isFirst = sets.firstDay.has(dateKey);
+      const isSecond = sets.secondDay.has(dateKey);
+
+      const tags = [];
+      if (isFirst) tags.push({ text: "1st Day of School", style: "bg-sky-100 text-sky-900 border-sky-300" });
+      if (isSecond) tags.push({ text: "2nd Day of School", style: "bg-indigo-100 text-indigo-900 border-indigo-300" });
+      if (isActivity) tags.push({ text: "Activity Day", style: "bg-purple-100 text-purple-900 border-purple-300" });
+      if (isModified) tags.push({ text: "Modified Schedule", style: "bg-rose-100 text-rose-900 border-rose-300" });
+
+      return {
+        isA,
+        isB,
+        isActivity,
+        isModified,
+        isFirst,
+        isSecond,
+        hasSchool: isA || isB || isActivity || isModified || isFirst || isSecond,
+        tags
+      };
+    }
+
+    function renderCalendar() {
+      const container = document.getElementById('calendar-container');
+      const jumpSelect = document.getElementById('month-jump');
+      const yearBadge = document.getElementById('school-year-badge');
+
+      const { startYear, startMonth, endYear, endMonth } = determineSchoolYearRange();
+      yearBadge.textContent = `${startYear}–${endYear}`;
+
+      const today = new Date();
+      const todayKey = formatDateKey(today.getFullYear(), today.getMonth(), today.getDate());
+
+      let curYear = startYear;
+      let curMonth = startMonth;
+
+      while (curYear < endYear || (curYear === endYear && curMonth <= endMonth)) {
+        const monthId = `month-${curYear}-${curMonth}`;
+        const monthTitle = `${MONTH_NAMES[curMonth]} ${curYear}`;
+
+        const opt = document.createElement('option');
+        opt.value = monthId;
+        opt.textContent = monthTitle;
+        jumpSelect.appendChild(opt);
+
+        const card = document.createElement('section');
+        card.id = monthId;
+        card.className = "month-card bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden flex flex-col";
+
+        const header = document.createElement('div');
+        header.className = "px-5 py-3.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between";
+        header.innerHTML = `
+          <h2 class="text-lg font-bold text-slate-900">${monthTitle}</h2>
+          <span class="text-xs font-medium text-slate-400 uppercase tracking-wider">Mon – Fri</span>
+        `;
+        card.appendChild(header);
+
+        const dayHeaders = document.createElement('div');
+        dayHeaders.className = "grid grid-cols-5 bg-slate-100/70 border-b border-slate-200 text-center py-2 text-xs font-bold text-slate-500 uppercase tracking-wider";
+        ["Mon", "Tue", "Wed", "Thu", "Fri"].forEach(dayName => {
+          const el = document.createElement('div');
+          el.textContent = dayName;
+          dayHeaders.appendChild(el);
+        });
+        card.appendChild(dayHeaders);
+
+        const daysGrid = document.createElement('div');
+        daysGrid.className = "grid grid-cols-5 divide-x divide-y divide-slate-100 flex-1";
+
+        const daysInMonth = new Date(curYear, curMonth + 1, 0).getDate();
+        let firstWeekdayDay = null;
+        for (let d = 1; d <= daysInMonth; d++) {
+          const dow = new Date(curYear, curMonth, d).getDay();
+          if (dow >= 1 && dow <= 5) {
+            firstWeekdayDay = { day: d, dow };
+            break;
+          }
+        }
+
+        if (firstWeekdayDay) {
+          const leadingBlanks = firstWeekdayDay.dow - 1;
+          for (let b = 0; b < leadingBlanks; b++) {
+            const blank = document.createElement('div');
+            blank.className = "bg-slate-50/50 min-h-[96px]";
+            daysGrid.appendChild(blank);
+          }
+
+          let renderedCells = leadingBlanks;
+          for (let d = 1; d <= daysInMonth; d++) {
+            const dow = new Date(curYear, curMonth, d).getDay();
+            if (dow === 0 || dow === 6) continue;
+
+            const dateKey = formatDateKey(curYear, curMonth, d);
+            const info = getDayInfo(dateKey);
+            const isToday = dateKey === todayKey;
+
+            const cell = document.createElement('div');
+            if (isToday) cell.id = "today-cell";
+
+            let cellBg = "bg-white";
+            if (!info.hasSchool) {
+              cellBg = "bg-slate-50/70";
+            } else if (info.isA) {
+              cellBg = "bg-amber-50/50";
+            } else if (info.isB) {
+              cellBg = "bg-slate-100/80";
+            }
+
+            cell.className = `${cellBg} min-h-[96px] p-2 flex flex-col justify-between relative transition hover:bg-slate-50 ${isToday ? 'ring-2 ring-inset ring-amber-500 bg-amber-50/40' : ''}`;
+
+            const topRow = document.createElement('div');
+            topRow.className = "flex items-center justify-between gap-1";
+
+            const dayNum = document.createElement('span');
+            dayNum.className = isToday
+              ? "inline-flex items-center justify-center w-6 h-6 rounded-full bg-amber-400 text-slate-950 text-xs font-extrabold shadow-xs"
+              : `text-sm font-bold ${info.hasSchool ? 'text-slate-800' : 'text-slate-400'}`;
+            dayNum.textContent = d;
+            topRow.appendChild(dayNum);
+
+            if (info.isA) {
+              const badge = document.createElement('span');
+              badge.className = "px-2 py-0.5 rounded text-[11px] font-extrabold bg-amber-400 text-slate-950 border border-amber-500/40 shadow-2xs tracking-wide";
+              badge.textContent = "A DAY";
+              topRow.appendChild(badge);
+            } else if (info.isB) {
+              const badge = document.createElement('span');
+              badge.className = "px-2 py-0.5 rounded text-[11px] font-extrabold bg-black text-white shadow-2xs tracking-wide";
+              badge.textContent = "B DAY";
+              topRow.appendChild(badge);
+            }
+
+            cell.appendChild(topRow);
+
+            const bottomArea = document.createElement('div');
+            bottomArea.className = "mt-1.5 flex flex-col gap-1";
+
+            if (info.tags.length > 0) {
+              info.tags.forEach(tag => {
+                const pill = document.createElement('div');
+                pill.className = `px-1.5 py-0.5 rounded border text-[10px] font-semibold leading-tight ${tag.style}`;
+                pill.textContent = tag.text;
+                bottomArea.appendChild(pill);
+              });
+            } else if (!info.hasSchool) {
+              const noSchool = document.createElement('span');
+              noSchool.className = "text-[10px] font-medium text-slate-400 italic";
+              noSchool.textContent = "No School";
+              bottomArea.appendChild(noSchool);
+            }
+
+            cell.appendChild(bottomArea);
+            daysGrid.appendChild(cell);
+            renderedCells++;
+          }
+
+          const remainder = renderedCells % 5;
+          if (remainder !== 0) {
+            const trailingBlanks = 5 - remainder;
+            for (let b = 0; b < trailingBlanks; b++) {
+              const blank = document.createElement('div');
+              blank.className = "bg-slate-50/50 min-h-[96px]";
+              daysGrid.appendChild(blank);
+            }
+          }
+        }
+
+        card.appendChild(daysGrid);
+        container.appendChild(card);
+
+        curMonth++;
+        if (curMonth > 11) {
+          curMonth = 0;
+          curYear++;
+        }
+      }
+    }
+
+    function jumpToMonth(monthId) {
+      if (!monthId) {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        return;
+      }
+      const el = document.getElementById(monthId);
+      if (el) {
+        const yOffset = -84;
+        const y = el.getBoundingClientRect().top + window.pageYOffset + yOffset;
+        window.scrollTo({ top: y, behavior: 'smooth' });
+      }
+    }
+
+    function scrollToToday() {
+      const todayEl = document.getElementById('today-cell');
+      if (todayEl) {
+        todayEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      } else {
+        const now = new Date();
+        const fallbackId = `month-${now.getFullYear()}-${now.getMonth()}`;
+        const monthEl = document.getElementById(fallbackId);
+        if (monthEl) {
+          jumpToMonth(fallbackId);
+        } else {
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+      }
+    }
+
+    renderCalendar();
+  </script>
+</body>
+</html>
