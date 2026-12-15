@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Como A/B Schedule Calendar</title>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
   <script src="dates.js"></script>
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
@@ -203,7 +203,7 @@
         card.appendChild(dayHeaders);
 
         const daysGrid = document.createElement('div');
-        daysGrid.className = "grid grid-cols-5 divide-x divide-y divide-slate-100 flex-1";
+        daysGrid.className = "grid grid-cols-5 divide-x divide-y divide-slate-200 flex-1";
 
         const daysInMonth = new Date(curYear, curMonth + 1, 0).getDate();
         let firstWeekdayDay = null;
@@ -219,7 +219,7 @@
           const leadingBlanks = firstWeekdayDay.dow - 1;
           for (let b = 0; b < leadingBlanks; b++) {
             const blank = document.createElement('div');
-            blank.className = "bg-slate-50/50 min-h-[96px]";
+            blank.className = "bg-slate-50/60 min-h-[112px]";
             daysGrid.appendChild(blank);
           }
 
@@ -239,52 +239,62 @@
             if (!info.hasSchool) {
               cellBg = "bg-slate-50/70";
             } else if (info.isA) {
-              cellBg = "bg-amber-50/50";
+              cellBg = "bg-amber-50/70";
             } else if (info.isB) {
-              cellBg = "bg-slate-100/80";
+              cellBg = "bg-slate-100";
             }
 
-            cell.className = `${cellBg} min-h-[96px] p-2 flex flex-col justify-between relative transition hover:bg-slate-50 ${isToday ? 'ring-2 ring-inset ring-amber-500 bg-amber-50/40' : ''}`;
+            cell.className = `${cellBg} min-h-[112px] p-2 flex flex-col justify-between gap-1.5 relative transition ${isToday ? 'ring-3 ring-inset ring-amber-500' : ''}`;
 
+            // Top row: Date number (plus "TODAY" label if current date)
             const topRow = document.createElement('div');
-            topRow.className = "flex items-center justify-between gap-1";
+            topRow.className = "flex items-center justify-between";
 
             const dayNum = document.createElement('span');
             dayNum.className = isToday
-              ? "inline-flex items-center justify-center w-6 h-6 rounded-full bg-amber-400 text-slate-950 text-xs font-extrabold shadow-xs"
-              : `text-sm font-bold ${info.hasSchool ? 'text-slate-800' : 'text-slate-400'}`;
+              ? "inline-flex items-center justify-center w-6 h-6 rounded-full bg-amber-400 text-slate-950 text-xs font-black shadow-xs"
+              : `text-sm font-extrabold leading-none ${info.hasSchool ? 'text-slate-800' : 'text-slate-400'}`;
             dayNum.textContent = d;
             topRow.appendChild(dayNum);
 
-            if (info.isA) {
-              const badge = document.createElement('span');
-              badge.className = "px-2 py-0.5 rounded text-[11px] font-extrabold bg-amber-400 text-slate-950 border border-amber-500/40 shadow-2xs tracking-wide";
-              badge.textContent = "A DAY";
-              topRow.appendChild(badge);
-            } else if (info.isB) {
-              const badge = document.createElement('span');
-              badge.className = "px-2 py-0.5 rounded text-[11px] font-extrabold bg-black text-white shadow-2xs tracking-wide";
-              badge.textContent = "B DAY";
-              topRow.appendChild(badge);
+            if (isToday) {
+              const todayTag = document.createElement('span');
+              todayTag.className = "text-[10px] font-black uppercase tracking-wider text-amber-700";
+              todayTag.textContent = "TODAY";
+              topRow.appendChild(todayTag);
             }
 
             cell.appendChild(topRow);
 
+            // Middle: Big, full-width A DAY or B DAY block
+            if (info.isA) {
+              const badge = document.createElement('div');
+              badge.className = "w-full py-2 px-1 rounded-lg bg-amber-400 text-slate-950 border border-amber-500/50 shadow-xs text-center text-sm sm:text-base font-black tracking-wider leading-none";
+              badge.textContent = "A DAY";
+              cell.appendChild(badge);
+            } else if (info.isB) {
+              const badge = document.createElement('div');
+              badge.className = "w-full py-2 px-1 rounded-lg bg-black text-white shadow-xs text-center text-sm sm:text-base font-black tracking-wider leading-none";
+              badge.textContent = "B DAY";
+              cell.appendChild(badge);
+            } else if (!info.hasSchool) {
+              const noSchool = document.createElement('div');
+              noSchool.className = "w-full py-2 text-center text-xs font-medium text-slate-400 italic";
+              noSchool.textContent = "No School";
+              cell.appendChild(noSchool);
+            }
+
+            // Bottom: Special day tags (Activity Day, Modified Schedule, etc.)
             const bottomArea = document.createElement('div');
-            bottomArea.className = "mt-1.5 flex flex-col gap-1";
+            bottomArea.className = "flex flex-col gap-1 min-h-[18px]";
 
             if (info.tags.length > 0) {
               info.tags.forEach(tag => {
                 const pill = document.createElement('div');
-                pill.className = `px-1.5 py-0.5 rounded border text-[10px] font-semibold leading-tight ${tag.style}`;
+                pill.className = `w-full text-center px-1.5 py-0.5 rounded border text-[10px] font-bold leading-tight ${tag.style}`;
                 pill.textContent = tag.text;
                 bottomArea.appendChild(pill);
               });
-            } else if (!info.hasSchool) {
-              const noSchool = document.createElement('span');
-              noSchool.className = "text-[10px] font-medium text-slate-400 italic";
-              noSchool.textContent = "No School";
-              bottomArea.appendChild(noSchool);
             }
 
             cell.appendChild(bottomArea);
@@ -297,7 +307,7 @@
             const trailingBlanks = 5 - remainder;
             for (let b = 0; b < trailingBlanks; b++) {
               const blank = document.createElement('div');
-              blank.className = "bg-slate-50/50 min-h-[96px]";
+              blank.className = "bg-slate-50/60 min-h-[112px]";
               daysGrid.appendChild(blank);
             }
           }
