@@ -219,7 +219,7 @@
           const leadingBlanks = firstWeekdayDay.dow - 1;
           for (let b = 0; b < leadingBlanks; b++) {
             const blank = document.createElement('div');
-            blank.className = "bg-slate-50/60 min-h-[112px]";
+            blank.className = "bg-slate-50/60 min-h-[104px]";
             daysGrid.appendChild(blank);
           }
 
@@ -244,7 +244,7 @@
               cellBg = "bg-slate-100";
             }
 
-            cell.className = `${cellBg} min-h-[112px] p-2 flex flex-col justify-between gap-1.5 relative transition ${isToday ? 'ring-3 ring-inset ring-amber-500' : ''}`;
+            cell.className = `${cellBg} min-h-[104px] p-2 flex flex-col justify-between gap-1.5 relative transition ${isToday ? 'ring-3 ring-inset ring-amber-500' : ''}`;
 
             // Top row: Date number (plus "TODAY" label if current date)
             const topRow = document.createElement('div');
@@ -286,7 +286,7 @@
 
             // Bottom: Special day tags (Activity Day, Modified Schedule, etc.)
             const bottomArea = document.createElement('div');
-            bottomArea.className = "flex flex-col gap-1 min-h-[18px]";
+            bottomArea.className = "flex flex-col gap-1 min-h-[16px]";
 
             if (info.tags.length > 0) {
               info.tags.forEach(tag => {
@@ -307,7 +307,7 @@
             const trailingBlanks = 5 - remainder;
             for (let b = 0; b < trailingBlanks; b++) {
               const blank = document.createElement('div');
-              blank.className = "bg-slate-50/60 min-h-[112px]";
+              blank.className = "bg-slate-50/60 min-h-[104px]";
               daysGrid.appendChild(blank);
             }
           }
@@ -338,18 +338,16 @@
     }
 
     function scrollToToday() {
-      const todayEl = document.getElementById('today-cell');
-      if (todayEl) {
-        todayEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      const now = new Date();
+      const currentMonthId = `month-${now.getFullYear()}-${now.getMonth()}`;
+      const jumpSelect = document.getElementById('month-jump');
+
+      if (document.getElementById(currentMonthId)) {
+        jumpSelect.value = currentMonthId;
+        jumpToMonth(currentMonthId);
       } else {
-        const now = new Date();
-        const fallbackId = `month-${now.getFullYear()}-${now.getMonth()}`;
-        const monthEl = document.getElementById(fallbackId);
-        if (monthEl) {
-          jumpToMonth(fallbackId);
-        } else {
-          window.scrollTo({ top: 0, behavior: 'smooth' });
-        }
+        jumpSelect.value = "";
+        window.scrollTo({ top: 0, behavior: 'smooth' });
       }
     }
 
