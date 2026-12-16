@@ -20,7 +20,8 @@
       letter-spacing: 0.03em;
     }
 
-    .print-only-header {
+    .print-only-header,
+    .monthly-print-header {
       display: none;
     }
 
@@ -38,15 +39,6 @@
       header,
       .no-print {
         display: none !important;
-      }
-
-      .print-only-header {
-        display: flex !important;
-        align-items: center;
-        justify-content: space-between;
-        border-bottom: 2px solid #0f172a;
-        padding-bottom: 6px;
-        margin-bottom: 10px;
       }
 
       main {
@@ -75,24 +67,40 @@
         font-size: 0.875rem !important;
       }
 
-      /* Mode 1: One month per page */
+      /* Mode 1: One month per page (header repeated on every page) */
+      body.print-one-per-page .print-only-header {
+        display: none !important;
+      }
+
+      body.print-one-per-page .monthly-print-header {
+        display: flex !important;
+        align-items: center;
+        justify-content: space-between;
+        border-bottom: 2px solid #0f172a;
+        padding-bottom: 6px;
+        margin-bottom: 10px;
+      }
+
       body.print-one-per-page .calendar-grid-container {
         display: block !important;
       }
 
-      body.print-one-per-page .month-card {
+      body.print-one-per-page .month-wrapper {
         break-inside: avoid;
         page-break-inside: avoid;
         break-after: page;
         page-break-after: always;
-        box-shadow: none !important;
-        border: 1px solid #cbd5e1 !important;
         margin-bottom: 0 !important;
       }
 
-      body.print-one-per-page .month-card:last-child {
+      body.print-one-per-page .month-wrapper:last-child {
         break-after: auto;
         page-break-after: auto;
+      }
+
+      body.print-one-per-page .month-card {
+        box-shadow: none !important;
+        border: 1px solid #cbd5e1 !important;
       }
 
       body.print-one-per-page .day-banner-text {
@@ -101,8 +109,16 @@
 
       /* Mode 2: All months on one single Portrait page (3 columns x 4 rows) */
       body.print-all-one-page .print-only-header {
+        display: flex !important;
+        align-items: center;
+        justify-content: space-between;
+        border-bottom: 2px solid #0f172a;
         padding-bottom: 4px !important;
         margin-bottom: 6px !important;
+      }
+
+      body.print-all-one-page .monthly-print-header {
+        display: none !important;
       }
 
       body.print-all-one-page .print-only-title {
@@ -119,9 +135,13 @@
         gap: 6px !important;
       }
 
+      body.print-all-one-page .month-wrapper,
       body.print-all-one-page .month-card {
         break-inside: avoid;
         page-break-inside: avoid;
+      }
+
+      body.print-all-one-page .month-card {
         box-shadow: none !important;
         border: 1px solid #94a3b8 !important;
         border-radius: 6px !important;
@@ -230,7 +250,7 @@
 
   <!-- Main Calendar Grid -->
   <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
-    <!-- Print-Only Header -->
+    <!-- Print-Only Header (for All-Months-On-One-Page mode) -->
     <div class="print-only-header">
       <h1 class="print-only-title text-xl font-black text-slate-900 tracking-tight">Como Park Senior High A/B Calendar</h1>
       <span id="print-year-label" class="print-only-year text-sm font-bold text-slate-700"></span>
@@ -372,7 +392,8 @@
       const printYearLabel = document.getElementById('print-year-label');
 
       const { startYear, startMonth, endYear, endMonth } = determineSchoolYearRange();
-      printYearLabel.textContent = `${startYear}–${endYear} School Year`;
+      const schoolYearText = `${startYear}–${endYear} School Year`;
+      printYearLabel.textContent = schoolYearText;
 
       const today = new Date();
       const todayKey = formatDateKey(today.getFullYear(), today.getMonth(), today.getDate());
@@ -389,9 +410,20 @@
         opt.textContent = monthTitle;
         jumpSelect.appendChild(opt);
 
+        const wrapper = document.createElement('div');
+        wrapper.id = monthId;
+        wrapper.className = "month-wrapper flex flex-col";
+
+        const monthlyPrintHeader = document.createElement('div');
+        monthlyPrintHeader.className = "monthly-print-header";
+        monthlyPrintHeader.innerHTML = `
+          <span class="text-xl font-black text-slate-900 tracking-tight">Como Park Senior High A/B Calendar</span>
+          <span class="text-sm font-bold text-slate-700">${schoolYearText}</span>
+        `;
+        wrapper.appendChild(monthlyPrintHeader);
+
         const card = document.createElement('section');
-        card.id = monthId;
-        card.className = "month-card bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden flex flex-col";
+        card.className = "month-card bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden flex flex-col flex-1";
 
         const header = document.createElement('div');
         header.className = "month-header px-5 py-3.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between";
@@ -522,7 +554,8 @@
         }
 
         card.appendChild(daysGrid);
-        container.appendChild(card);
+        wrapper.appendChild(card);
+        container.appendChild(wrapper);
 
         curMonth++;
         if (curMonth > 11) {
