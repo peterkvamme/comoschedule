@@ -20,6 +20,10 @@
       letter-spacing: 0.03em;
     }
 
+    .print-only-header {
+      display: none;
+    }
+
     @media print {
       * {
         -webkit-print-color-adjust: exact !important;
@@ -34,6 +38,15 @@
       header,
       .no-print {
         display: none !important;
+      }
+
+      .print-only-header {
+        display: flex !important;
+        align-items: center;
+        justify-content: space-between;
+        border-bottom: 2px solid #0f172a;
+        padding-bottom: 6px;
+        margin-bottom: 10px;
       }
 
       main {
@@ -66,6 +79,19 @@
       }
 
       /* Mode 2: All months on one single page */
+      body.print-all-one-page .print-only-header {
+        padding-bottom: 4px !important;
+        margin-bottom: 6px !important;
+      }
+
+      body.print-all-one-page .print-only-title {
+        font-size: 14px !important;
+      }
+
+      body.print-all-one-page .print-only-year {
+        font-size: 11px !important;
+      }
+
       body.print-all-one-page .calendar-grid-container {
         display: grid !important;
         grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
@@ -99,7 +125,7 @@
 
       body.print-all-one-page .day-cell,
       body.print-all-one-page .blank-cell {
-        min-height: 36px !important;
+        min-height: 34px !important;
         padding: 2px !important;
         gap: 1px !important;
       }
@@ -157,14 +183,14 @@
           Como A/B Calendar
         </a>
         <a href="index.html" class="px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-sm sm:text-base font-semibold tracking-tight transition">
-          Current Period
+          Switch To Current Period View
         </a>
       </nav>
 
       <!-- Controls -->
       <div class="flex flex-wrap items-center gap-2">
         <div class="flex items-center gap-2">
-          <label for="month-jump" class="text-xs font-semibold text-slate-300 uppercase tracking-wider">Jump:</label>
+          <label for="month-jump" class="text-xs font-semibold text-slate-300 uppercase tracking-wider">Jump To Month:</label>
           <select id="month-jump" onchange="jumpToMonth(this.value)" class="text-sm rounded-lg bg-slate-800 border border-slate-700 text-white py-1.5 pl-3 pr-8 focus:border-amber-400 focus:ring-amber-400">
             <option value=""></option>
           </select>
@@ -186,6 +212,12 @@
 
   <!-- Main Calendar Grid -->
   <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+    <!-- Print-Only Header -->
+    <div class="print-only-header">
+      <h1 class="print-only-title text-xl font-black text-slate-900 tracking-tight">Como Park Senior High A/B Calendar</h1>
+      <span id="print-year-label" class="print-only-year text-sm font-bold text-slate-700"></span>
+    </div>
+
     <div id="calendar-container" class="calendar-grid-container grid grid-cols-1 lg:grid-cols-2 gap-6">
       <!-- Month cards injected here -->
     </div>
@@ -319,8 +351,10 @@
     function renderCalendar() {
       const container = document.getElementById('calendar-container');
       const jumpSelect = document.getElementById('month-jump');
+      const printYearLabel = document.getElementById('print-year-label');
 
       const { startYear, startMonth, endYear, endMonth } = determineSchoolYearRange();
+      printYearLabel.textContent = `${startYear}–${endYear} School Year`;
 
       const today = new Date();
       const todayKey = formatDateKey(today.getFullYear(), today.getMonth(), today.getDate());
