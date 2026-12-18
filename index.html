@@ -218,9 +218,10 @@
             }
         }
 
-        window.onload = function() {
+window.onload = function() {
             update();
             setInterval(update, 1000);
+            setTimeout(function() { location.reload(); }, 3600000);
         };
     </script>
 </body>
